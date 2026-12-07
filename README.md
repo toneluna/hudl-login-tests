@@ -65,6 +65,49 @@ Playwright and Python using pytest and the Page Object Model.
 On failure, screenshots and Playwright traces are saved to `test-results/`.
 View a trace with `playwright show-trace <path-to-trace.zip>`.
 
+## TypeScript version (`ts/`)
+
+The same Page Object Model design, written in TypeScript with `@playwright/test`.
+It ports the core of the Python suite: the login page UI, email validation, the
+unknown-email path, the wrong-password error, and the password mask/toggle.
+Tests are tagged (`@smoke`, `@negative`, `@ui`) the same way as the pytest markers.
+
+Requires Node.js 20 or newer.
+
+```
+cd ts
+npm ci
+npx playwright install chromium
+npm test                 # all tests
+npm run test:smoke       # smoke tests only
+npm run typecheck        # TypeScript type check
+```
+
+| Python | TypeScript |
+|---|---|
+| `pages/login_page.py` | `ts/pages/LoginPage.ts` |
+| `conftest.py` fixtures | `ts/fixtures.ts` (`test.extend`) |
+| `@pytest.mark.smoke` | `{ tag: '@smoke' }` |
+| `@pytest.mark.parametrize` | a loop over test cases |
+
+The config runs one worker at a time to keep load on the live site low.
+
+## Load testing (k6)
+
+`load-tests/smoke-load.js` is a small [k6](https://k6.io/) load test: it ramps up
+to 5 virtual users over about 40 seconds and fails if more than 1% of requests
+fail or if the 95th-percentile response time goes over 1 second.
+
+```
+k6 run load-tests/smoke-load.js
+```
+
+It targets [QuickPizza](https://quickpizza.grafana.com), Grafana's public demo
+app built for k6 practice, **not** hudl.com. Load testing a production site
+without the owner's permission isn't acceptable. Against a real staging
+environment, the same script would run with `BASE_URL` set:
+`k6 run -e BASE_URL=https://staging.example.com load-tests/smoke-load.js`.
+
 ## Linting and formatting
 
 This project uses [Ruff](https://docs.astral.sh/ruff/).
@@ -83,6 +126,9 @@ GitHub Actions runs on every push to `main` and on every pull request
 2. **Test:** on Python 3.10 (the minimum supported) and 3.14 (the version used
    in development), installs Chromium and runs `pytest -m "not auth"`. If a test
    fails, screenshots and traces are uploaded as a downloadable artifact.
+3. **TypeScript tests:** type-checks and runs the `ts/` suite, uploading traces
+   and the HTML report on failure.
+4. **Load test:** runs the k6 script and fails the build if its thresholds are missed.
 
 Tests marked `auth` are not run in CI. They log in to the live Hudl site with a
 real account, and running them on every push could trigger bot protection or
@@ -96,6 +142,8 @@ environment, with credentials stored as GitHub repository secrets.
 config/             Credentials from .env (settings.py) and shared test data (test_data.py)
 pages/              Page objects: login_page.py (login flow), home_page.py (logged-in home)
 tests/              Test files grouped by area of the flow
+ts/                 TypeScript Playwright version (page object, fixtures, tests)
+load-tests/         k6 load test script
 conftest.py         Shared fixtures
 pyproject.toml      Pytest and Ruff configuration (markers, options, lint rules)
 .env.example        Names of the required environment variables (no values)
