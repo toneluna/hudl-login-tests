@@ -1,0 +1,16 @@
+{
+  "name": "hudl-login-tests-ts",
+  "version": "1.0.0",
+  "description": "TypeScript Playwright port of the Hudl login tests",
+  "private": true,
+  "scripts": {
+    "test": "playwright test",
+    "test:smoke": "playwright test --grep @smoke",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.65.1",
+    "@types/node": "^26.6.6",
+    "typescript": "^7.0.2"
+  }
+}
