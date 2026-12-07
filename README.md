@@ -80,6 +80,8 @@ npm ci
 npx playwright install chromium
 npm test                 # all tests
 npm run test:smoke       # smoke tests only
+npm run test:ui          # UI tests only (Hudl login page)
+npm run test:api         # API tests only (QuickPizza)
 npm run typecheck        # TypeScript type check
 ```
 
@@ -90,7 +92,9 @@ npm run typecheck        # TypeScript type check
 | `@pytest.mark.smoke` | `{ tag: '@smoke' }` |
 | `@pytest.mark.parametrize` | a loop over test cases |
 
-The config runs one worker at a time to keep load on the live site low.
+The config runs one worker at a time to keep load on live sites low. It has two
+projects: `chromium` (UI tests in `ts/tests/`, against hudl.com) and `api`
+(API tests in `ts/api/`, against QuickPizza).
 
 ## Load testing (k6)
 
@@ -107,6 +111,44 @@ app built for k6 practice, **not** hudl.com. Load testing a production site
 without the owner's permission isn't acceptable. Against a real staging
 environment, the same script would run with `BASE_URL` set:
 `k6 run -e BASE_URL=https://staging.example.com load-tests/smoke-load.js`.
+
+## API tests (`ts/api/`)
+
+API tests use Playwright's built-in API client (`request`) against
+[QuickPizza](https://quickpizza.grafana.com)'s public demo API, the same app the
+k6 test uses. Hudl doesn't offer a public API to test against.
+
+```
+cd ts
+npm run test:api
+```
+
+- **Contract checks:** responses are compared field by field (`toEqual` with
+  `expect.any(...)`), so a missing field, a wrong type, or an unexpected new field
+  fails the test.
+- **Business rules:** recommendations respect restrictions (vegetarian, calorie
+  limit, excluded ingredients and tools, topping count), and the totals match the
+  ingredients. Recommendations are random, so the restriction test checks five
+  pizzas instead of one.
+- **Negative cases:** a missing or invalid token (401), an unknown ingredient
+  type, malformed JSON, and a wrong field type (400).
+
+The auth token is QuickPizza's public demo token, not a secret, and can be
+overridden with `QUICKPIZZA_TOKEN`. The tests don't create users or post ratings,
+so they leave no data behind on the shared demo site.
+
+### Observed behavior of the QuickPizza API
+
+- **Impossible restrictions are silently ignored.** A limit of 100 calories per
+  slice returned pizzas with 350–525 calories, and "at least 5, at most 2
+  toppings" returned 2 toppings, with no error. Worth raising with the product
+  owner: should the API return a 400, or tell the user no pizza fits?
+- **`calories` doesn't include the dough.** It always equals the sum of the
+  ingredients, so a Stuffed crust (300 calories per slice) isn't counted. This may
+  be intended, but the field name suggests otherwise, so the rule should be
+  confirmed. The test currently checks the observed behavior.
+- **`GET /api/pizza` returns 404** instead of the more standard 405 Method Not
+  Allowed.
 
 ## Linting and formatting
 
@@ -126,8 +168,8 @@ GitHub Actions runs on every push to `main` and on every pull request
 2. **Test:** on Python 3.10 (the minimum supported) and 3.14 (the version used
    in development), installs Chromium and runs `pytest -m "not auth"`. If a test
    fails, screenshots and traces are uploaded as a downloadable artifact.
-3. **TypeScript tests:** type-checks and runs the `ts/` suite, uploading traces
-   and the HTML report on failure.
+3. **TypeScript tests:** type-checks and runs the `ts/` suite (UI and API tests),
+   uploading traces and the HTML report on failure.
 4. **Load test:** runs the k6 script and fails the build if its thresholds are missed.
 
 Tests marked `auth` are not run in CI. They log in to the live Hudl site with a
@@ -143,6 +185,7 @@ config/             Credentials from .env (settings.py) and shared test data (te
 pages/              Page objects: login_page.py (login flow), home_page.py (logged-in home)
 tests/              Test files grouped by area of the flow
 ts/                 TypeScript Playwright version (page object, fixtures, tests)
+ts/api/             API tests for the QuickPizza demo API
 load-tests/         k6 load test script
 conftest.py         Shared fixtures
 pyproject.toml      Pytest and Ruff configuration (markers, options, lint rules)
