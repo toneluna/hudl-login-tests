@@ -1,16 +1,29 @@
 import { defineConfig, devices } from '@playwright/test';
+import { QUICKPIZZA_TOKEN, QUICKPIZZA_URL } from './api/quickpizza';
 
 export default defineConfig({
-  testDir: './tests',
   outputDir: './test-results',
-  // Keep load on the live production site low: no parallel workers.
+  // Keep load on live sites low: no parallel workers.
   workers: 1,
   retries: process.env.CI ? 1 : 0,
   reporter: process.env.CI ? [['list'], ['html', { open: 'never' }]] : 'list',
   use: {
-    baseURL: 'https://www.hudl.com',
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',
   },
-  projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
+  projects: [
+    {
+      name: 'chromium',
+      testDir: './tests',
+      use: { ...devices['Desktop Chrome'], baseURL: 'https://www.hudl.com' },
+    },
+    {
+      name: 'api',
+      testDir: './api',
+      use: {
+        baseURL: QUICKPIZZA_URL,
+        extraHTTPHeaders: { Authorization: `token ${QUICKPIZZA_TOKEN}` },
+      },
+    },
+  ],
 });
