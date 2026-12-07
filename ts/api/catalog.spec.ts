@@ -53,10 +53,10 @@ test.describe('Catalog API', { tag: '@api' }, () => {
   });
 
   for (const { id, authorization } of [
-    { id: 'missing token', authorization: '' },
-    { id: 'invalid token', authorization: 'token invalid' },
+    { id: 'a missing token', authorization: '' },
+    { id: 'an invalid token', authorization: 'token invalid' },
   ]) {
-    test(`protected endpoints reject a ${id}`, { tag: '@negative' }, async ({ request }) => {
+    test(`protected endpoints reject ${id}`, { tag: '@negative' }, async ({ request }) => {
       const res = await request.get('/api/tools', { headers: { Authorization: authorization } });
       expect(res.status()).toBe(401);
       expect(await res.json()).toEqual({ error: 'authentication failed' });
