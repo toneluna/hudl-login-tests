@@ -1,8 +1,7 @@
 # Hudl Login Test Automation
 [![Tests](https://github.com/toneluna/hudl-login-tests/actions/workflows/tests.yml/badge.svg)](https://github.com/toneluna/hudl-login-tests/actions/workflows/tests.yml)
 
-Automated UI tests for the Hudl login flow (https://www.hudl.com/login), built with
-Playwright and Python using pytest and the Page Object Model.
+Test automation portfolio built with Playwright: UI tests for the Hudl login flow in Python (pytest) and TypeScript (@playwright/test) using the Page Object Model, API tests against the QuickPizza demo API, and a k6 load test, all run in GitHub Actions CI.
 
 ## Prerequisites
 
